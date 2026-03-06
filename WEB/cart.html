@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>T9RQ | Cart</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #f4f7f6; --text: #1a1a1a; --primary: #ff4757; --card: #fff; }
+        [data-theme="dark"] { --bg: #121212; --text: #fff; --card: #1e1e1e; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; transition: 0.3s; }
+        .wrapper { max-width: 600px; margin: 40px auto; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .btn-back { display: inline-block; padding: 8px 15px; border: 2px solid var(--primary); color: var(--primary); border-radius: 10px; text-decoration: none; font-weight: bold; margin-bottom: 15px; }
+        .item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .checkout-btn { width: 100%; background: #2ed573; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 1.1rem; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <a href="shop.html" class="btn-back">← العودة للتسوق</a>
+        <h1>سلة المشتريات</h1>
+        <div id="cart-list"></div>
+        <h2 id="total" style="text-align: left;">المجموع: 0$</h2>
+        <button class="checkout-btn" onclick="window.location.href='checkout.html'">إتمام الشراء</button>
+    </div>
+    <script>
+        document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light');
+        function render() {
+            const cart = JSON.parse(localStorage.getItem('t9rq_cart')) || [];
+            let total = 0;
+            document.getElementById('cart-list').innerHTML = cart.map((p, i) => {
+                total += parseFloat(p.price);
+                return `<div class="item"><span>${p.name}</span><b>${p.price}$</b><button onclick="rem(${i})" style="color:red; border:none; background:none; cursor:pointer"><i class="fas fa-trash"></i></button></div>`;
+            }).join('');
+            document.getElementById('total').innerText = "المجموع: " + total + "$";
+        }
+        function rem(i) {
+            let cart = JSON.parse(localStorage.getItem('t9rq_cart'));
+            cart.splice(i, 1);
+            localStorage.setItem('t9rq_cart', JSON.stringify(cart));
+            render();
+        }
+        render();
+    </script>
+</body>
+</html>

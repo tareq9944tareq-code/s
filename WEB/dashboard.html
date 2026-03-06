@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>إدارة المنتجات | T9RQ Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #f1f2f6; --text: #1a1a1a; --card: #fff; --nav: #1e1e1e; --primary: #ff4757; --secondary: #2ed573; --border: #ddd; }
+        [data-theme="dark"] { --bg: #121212; --text: #ffffff; --card: #1e1e1e; --nav: #000; --border: #333; }
+        
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); color: var(--text); display: flex; transition: 0.3s; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Sidebar */
+        .sidebar { width: 240px; background: var(--nav); color: white; height: 100vh; position: fixed; padding: 25px; box-sizing: border-box; }
+        .sidebar h2 { color: var(--primary); margin-bottom: 30px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        .sidebar a { display: block; color: #ccc; text-decoration: none; padding: 12px; margin: 8px 0; border-radius: 10px; transition: 0.3s; }
+        .sidebar a:hover, .sidebar a.active { background: var(--primary); color: white; }
+
+        .main-content { margin-right: 240px; padding: 40px; width: 100%; }
+        
+        /* Form Card */
+        .form-card { background: var(--card); padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 40px; border: 1px solid var(--border); }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        input, textarea, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); box-sizing: border-box; }
+        
+        .img-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+        .tab-btn { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; text-align: center; font-size: 0.8rem; background: var(--card); color: var(--text); }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .btn-main { background: var(--primary); color: white; border: none; padding: 15px; width: 100%; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; }
+        .btn-main:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* Management Table */
+        .table-container { background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; text-align: right; }
+        th, td { padding: 15px; border-bottom: 1px solid var(--border); }
+        th { background: rgba(0,0,0,0.05); font-weight: bold; }
+        .prod-img-td { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; }
+        
+        .action-btns { display: flex; gap: 8px; }
+        .edit-btn { background: #3498db; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+        .del-btn { background: var(--primary); color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+
+        /* Modal Preview */
+        #preview-box { width: 100px; height: 100px; object-fit: cover; border-radius: 10px; display: none; margin: 10px 0; border: 2px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>T9RQ ADMIN</h2>
+        <a href="index.html"><i class="fas fa-home"></i> الرئيسية</a>
+        <a href="shop.html"><i class="fas fa-store"></i> المتجر</a>
+        <a href="dashboard.html" class="active"><i class="fas fa-tasks"></i> إدارة المنتجات</a>
+        <a href="cart.html"><i class="fas fa-shopping-cart"></i> السلة</a>
+        <button onclick="toggleTheme()" style="margin-top:20px; width:100%; padding:10px; border-radius:8px; cursor:pointer; background:transparent; color:white; border:1px solid #444;">تبديل الوضع 🌙</button>
+    </div>
+
+    <div class="main-content">
+        <div class="form-card" id="product-form-container">
+            <h3 id="form-title">إضافة منتج جديد 🛠️</h3>
+            <input type="hidden" id="edit-id">
+            
+            <div class="input-group">
+                <label>اسم المنتج</label>
+                <input type="text" id="p-name" placeholder="مثال: ساعة ذكية الترا">
+            </div>
+
+            <div class="input-group">
+                <label>السعر ($)</label>
+                <input type="number" id="p-price" placeholder="0.00">
+            </div>
+
+            <div class="input-group">
+                <label>وصف المنتج</label>
+                <textarea id="p-desc" rows="3" placeholder="اكتب تفاصيل المنتج هنا..."></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>صورة المنتج</label>
+                <div class="img-tabs">
+                    <div id="t-file" class="tab-btn active" onclick="switchImgSource('file')">رفع ملف</div>
+                    <div id="t-url" class="tab-btn" onclick="switchImgSource('url')">رابط URL</div>
+                </div>
+                <input type="file" id="p-file" accept="image/*" onchange="previewImage(this)">
+                <input type="text" id="p-url" placeholder="ضع رابط الصورة هنا..." style="display:none;" oninput="previewImageUrl()">
+                <img id="preview-box">
+            </div>
+
+            <button class="btn-main" id="submit-btn" onclick="handleProduct()">نشر المنتج في المتجر</button>
+            <button id="cancel-edit" style="display:none; margin-top:10px; background:#95a5a6; border:none; color:white; padding:10px; width:100%; border-radius:12px; cursor:pointer;" onclick="resetForm()">إلغاء التعديل</button>
+        </div>
+
+        <h3>قائمة المنتجات الحالية 📋</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الصورة</th>
+                        <th>الاسم</th>
+                        <th>السعر</th>
+                        <th>إدارة</th>
+                    </tr>
+                </thead>
+                <tbody id="product-table-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let imgSource = 'file';
+        let currentImgData = "";
+
+        // تطبيق الوضع الليلي
+        function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('theme', t); }
+        function toggleTheme() { applyTheme(localStorage.getItem('theme') === 'dark' ? 'light' : 'dark'); }
+        applyTheme(localStorage.getItem('theme') || 'light');
+
+        // تبديل مصدر الصورة
+        function switchImgSource(type) {
+            imgSource = type;
+            document.getElementById('t-file').classList.toggle('active', type === 'file');
+            document.getElementById('t-url').classList.toggle('active', type === 'url');
+            document.getElementById('p-file').style.display = type === 'file' ? 'block' : 'none';
+            document.getElementById('p-url').style.display = type === 'url' ? 'block' : 'none';
+        }
+
+        // معاينة الصورة المرفوعة
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImgData = e.target.result;
+                    const preview = document.getElementById('preview-box');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // معاينة رابط الصورة
+        function previewImageUrl() {
+            const url = document.getElementById('p-url').value;
+            if(url) {
+                currentImgData = url;
+                const preview = document.getElementById('preview-box');
+                preview.src = url;
+                preview.style.display = 'block';
+            }
+        }
+
+        // حفظ أو تعديل المنتج
+        function handleProduct() {
+            const name = document.getElementById('p-name').value;
+            const price = document.getElementById('p-price').value;
+            const desc = document.getElementById('p-desc').value;
+            const editId = document.getElementById('edit-id').value;
+
+            if(!name || !price || !currentImgData) return alert("يرجى إكمال كافة البيانات!");
+
+            let products = JSON.parse(localStorage.getItem('db_products')) || [];
+
+            if(editId) {
+                // وضع التعديل
+                const index = products.findIndex(p => p.id == editId);
+                products[index] = { id: Number(editId), name, price, desc, img: currentImgData };
+                alert("تم تحديث المنتج بنجاح!");
+            } else {
+                // وضع الإضافة
+                const newProduct = { id: Date.now(), name, price, desc, img: currentImgData };
+                products.push(newProduct);
+                alert("تمت إضافة المنتج للمتجر!");
+            }
+
+            localStorage.setItem('db_products', JSON.stringify(products));
+            resetForm();
+            renderProducts();
+        }
+
+        // عرض المنتجات في الجدول
+        function renderProducts() {
+            const products = JSON.parse(localStorage.getItem('db_products')) || [];
+            const tbody = document.getElementById('product-table-body');
+            tbody.innerHTML = products.map(p => `
+                <tr>
+                    <td><img src="${p.img}" class="prod-img-td"></td>
+                    <td>${p.name}</td>
+                    <td>${p.price}$</td>
+                    <td class="action-btns">
+                        <button class="edit-btn" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+                        <button class="del-btn" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // حذف منتج
+        function deleteProduct(id) {
+            if(confirm("هل أنت متأكد من حذف هذا المنتج نهائياً؟")) {
+                let products = JSON.parse(localStorage.getItem('db_products'));
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('db_products', JSON.stringify(products));
+                renderProducts();
+            }
+        }
+
+        // ملء الفورم للتعديل
+        function editProduct(id) {
+            const products = JSON.parse(localStorage.getItem('db_products'));
+            const p = products.find(prod => prod.id === id);
+
+            document.getElementById('edit-id').value = p.id;
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-price').value = p.price;
+            document.getElementById('p-desc').value = p.desc;
+            currentImgData = p.img;
+
+            const preview = document.getElementById('preview-box');
+            preview.src = p.img;
+            preview.style.display = 'block';
+
+            document.getElementById('form-title').innerText = "تعديل المنتج ✏️";
+            document.getElementById('submit-btn').innerText = "حفظ التغييرات";
+            document.getElementById('cancel-edit').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // إعادة ضبط الفورم
+        function resetForm() {
+            document.getElementById('edit-id').value = "";
+            document.getElementById('p-name').value = "";
+            document.getElementById('p-price').value = "";
+            document.getElementById('p-desc').value = "";
+            document.getElementById('p-file').value = "";
+            document.getElementById('p-url').value = "";
+            document.getElementById('preview-box').style.display = 'none';
+            document.getElementById('form-title').innerText = "إضافة منتج جديد 🛠️";
+            document.getElementById('submit-btn').innerText = "نشر المنتج في المتجر";
+            document.getElementById('cancel-edit').style.display = 'none';
+            currentImgData = "";
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
